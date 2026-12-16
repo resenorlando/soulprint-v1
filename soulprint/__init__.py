@@ -1,3 +1,1 @@
-"""Soulprint: share the connection, not the data."""
-
-__version__ = "0.1.0"
+"""Soulprint's consent-gated introduction planner."""

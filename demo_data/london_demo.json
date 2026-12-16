@@ -1,0 +1,323 @@
+{
+  "data_status": "FICTIONAL DEMO DATA — participants, listings, prices, travel and availability are samples.",
+  "participants": [
+    {
+      "name": "Alex",
+      "approved_ids": [
+        "demo:yt:photographs-with-sunlight",
+        "demo:blade-runner-2049",
+        "demo:hollow-knight",
+        "demo:bon-iver-holocene"
+      ],
+      "profile": {
+        "budget_gbp": 50,
+        "free": [
+          [
+            "2026-12-19T10:00:00+00:00",
+            "2026-12-19T16:00:00+00:00"
+          ]
+        ],
+        "travel_minutes": {
+          "peckham": 22,
+          "hackney": 24,
+          "shoreditch": 30,
+          "bermondsey": 25,
+          "kew": 40,
+          "walthamstow": 48,
+          "deptford": 24,
+          "camden": 25,
+          "greenwich": 42,
+          "brixton": 23,
+          "islington": 28,
+          "dalston": 34
+        },
+        "max_travel_minutes": 35,
+        "format_ratings": {
+          "beginner-cyanotype": 5,
+          "related-printmaking": 3
+        }
+      }
+    },
+    {
+      "name": "Maya",
+      "approved_ids": [
+        "demo:yt:photographs-with-sunlight",
+        "demo:paddington-2",
+        "demo:stardew-valley",
+        "demo:motion-sickness"
+      ],
+      "profile": {
+        "budget_gbp": 20,
+        "free": [
+          [
+            "2026-12-19T10:00:00+00:00",
+            "2026-12-19T18:00:00+00:00"
+          ]
+        ],
+        "travel_minutes": {
+          "peckham": 22,
+          "hackney": 24,
+          "shoreditch": 30,
+          "bermondsey": 25,
+          "kew": 40,
+          "walthamstow": 48,
+          "deptford": 24,
+          "camden": 25,
+          "greenwich": 42,
+          "brixton": 23,
+          "islington": 28,
+          "dalston": 34
+        },
+        "max_travel_minutes": 35,
+        "format_ratings": {
+          "beginner-cyanotype": 4,
+          "related-printmaking": 2
+        }
+      }
+    }
+  ],
+  "allowed_hooks": {
+    "demo:yt:photographs-with-sunlight": "How to make photographs with sunlight"
+  },
+  "catalog": [
+    {
+      "id": "print-room-1400",
+      "title": "Beginner cyanotype workshop",
+      "city": "The Print Room, Peckham, London",
+      "start": "2026-12-19T14:00:00+00:00",
+      "end": "2026-12-19T15:30:00+00:00",
+      "price_gbp": 16,
+      "venue_id": "peckham",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "beginner-cyanotype"
+    },
+    {
+      "id": "sun-print-botanicals",
+      "title": "Sun-print botanicals",
+      "city": "Hackney, London",
+      "start": "2026-12-19T16:30:00+00:00",
+      "end": "2026-12-19T18:00:00+00:00",
+      "price_gbp": 18,
+      "venue_id": "hackney",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "cyanotype-masterclass",
+      "title": "Cyanotype masterclass",
+      "city": "Shoreditch, London",
+      "start": "2026-12-19T13:00:00+00:00",
+      "end": "2026-12-19T15:30:00+00:00",
+      "price_gbp": 45,
+      "venue_id": "shoreditch",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "photogram-workshop",
+      "title": "Photogram workshop",
+      "city": "Bermondsey, London",
+      "start": "2026-12-19T12:00:00+00:00",
+      "end": "2026-12-19T14:00:00+00:00",
+      "price_gbp": 24,
+      "venue_id": "bermondsey",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "botanical-printing",
+      "title": "Botanical printing walk",
+      "city": "Kew, London",
+      "start": "2026-12-19T15:00:00+00:00",
+      "end": "2026-12-19T17:00:00+00:00",
+      "price_gbp": 19,
+      "venue_id": "kew",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "cyanotype-fabric",
+      "title": "Cyanotype on fabric",
+      "city": "Walthamstow, London",
+      "start": "2026-12-19T11:00:00+00:00",
+      "end": "2026-12-19T13:00:00+00:00",
+      "price_gbp": 19,
+      "venue_id": "walthamstow",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "anthotype-afternoon",
+      "title": "Anthotype afternoon",
+      "city": "Deptford, London",
+      "start": "2026-12-19T14:30:00+00:00",
+      "end": "2026-12-19T16:30:00+00:00",
+      "price_gbp": 15,
+      "venue_id": "deptford",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "camera-obscura",
+      "title": "Camera obscura walk",
+      "city": "Camden, London",
+      "start": "2026-12-19T11:00:00+00:00",
+      "end": "2026-12-19T13:00:00+00:00",
+      "price_gbp": 22,
+      "venue_id": "camden",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "pinhole-build",
+      "title": "Pinhole camera build",
+      "city": "Greenwich, London",
+      "start": "2026-12-19T10:00:00+00:00",
+      "end": "2026-12-19T12:00:00+00:00",
+      "price_gbp": 12,
+      "venue_id": "greenwich",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "light-and-paper",
+      "title": "Light and paper demo",
+      "city": "Brixton, London",
+      "start": "2026-12-19T12:00:00+00:00",
+      "end": "2026-12-19T13:30:00+00:00",
+      "price_gbp": 24,
+      "venue_id": "brixton",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "darkroom-intro",
+      "title": "Alt-photo darkroom intro",
+      "city": "Islington, London",
+      "start": "2026-12-19T10:00:00+00:00",
+      "end": "2026-12-19T13:00:00+00:00",
+      "price_gbp": 35,
+      "venue_id": "islington",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    },
+    {
+      "id": "lino-evening",
+      "title": "Lino printing evening",
+      "city": "Dalston, London",
+      "start": "2026-12-19T18:30:00+00:00",
+      "end": "2026-12-19T21:00:00+00:00",
+      "price_gbp": 30,
+      "venue_id": "dalston",
+      "tags": [
+        "How to make photographs with sunlight"
+      ],
+      "format": "related-printmaking"
+    }
+  ],
+  "disruption": {
+    "moved_candidate_id": "print-room-1400",
+    "replacement_catalog": [
+      {
+        "id": "print-room-1130",
+        "title": "Beginner cyanotype workshop",
+        "city": "The Print Room, Peckham, London",
+        "start": "2026-12-19T11:30:00+00:00",
+        "end": "2026-12-19T13:00:00+00:00",
+        "price_gbp": 16,
+        "venue_id": "peckham",
+        "tags": [
+          "How to make photographs with sunlight"
+        ],
+        "format": "beginner-cyanotype"
+      },
+      {
+        "id": "print-room-1600",
+        "title": "Beginner cyanotype workshop",
+        "city": "The Print Room, Peckham, London",
+        "start": "2026-12-19T16:00:00+00:00",
+        "end": "2026-12-19T17:30:00+00:00",
+        "price_gbp": 16,
+        "venue_id": "peckham",
+        "tags": [
+          "How to make photographs with sunlight"
+        ],
+        "format": "beginner-cyanotype"
+      },
+      {
+        "id": "cyanotype-masterclass-1000",
+        "title": "Cyanotype masterclass",
+        "city": "Shoreditch, London",
+        "start": "2026-12-19T10:00:00+00:00",
+        "end": "2026-12-19T12:30:00+00:00",
+        "price_gbp": 45,
+        "venue_id": "shoreditch",
+        "tags": [
+          "How to make photographs with sunlight"
+        ],
+        "format": "related-printmaking"
+      },
+      {
+        "id": "anthotype-1200",
+        "title": "Anthotype afternoon",
+        "city": "Deptford, London",
+        "start": "2026-12-19T12:00:00+00:00",
+        "end": "2026-12-19T13:30:00+00:00",
+        "price_gbp": 24,
+        "venue_id": "deptford",
+        "tags": [
+          "How to make photographs with sunlight"
+        ],
+        "format": "related-printmaking"
+      },
+      {
+        "id": "sun-print-1100",
+        "title": "Sun-print botanicals",
+        "city": "Hackney, London",
+        "start": "2026-12-19T11:00:00+00:00",
+        "end": "2026-12-19T12:30:00+00:00",
+        "price_gbp": 18,
+        "venue_id": "hackney",
+        "tags": [
+          "How to make photographs with sunlight"
+        ],
+        "format": "related-printmaking"
+      },
+      {
+        "id": "darkroom-1030",
+        "title": "Alt-photo darkroom intro",
+        "city": "Islington, London",
+        "start": "2026-12-19T10:30:00+00:00",
+        "end": "2026-12-19T12:30:00+00:00",
+        "price_gbp": 20,
+        "venue_id": "islington",
+        "tags": [
+          "How to make photographs with sunlight"
+        ],
+        "format": "related-printmaking"
+      }
+    ]
+  }
+}

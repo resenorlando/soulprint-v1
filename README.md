@@ -1,154 +1,162 @@
 # Soulprint
 
-**Matched on what you share, not what you say.**
+**Share the connection, not the data.**
 
-Somewhere inside two strangers' digital lives there may be a surprisingly specific connection that neither of them knows exists. Soulprint finds it without either history leaving its owner's device, reveals it only when both people say yes, and then hands it to two personal agents that use Modal to turn it into something real: a plan both people can actually make, booked only when both approve.
+Alex and Maya matched on 1soul three days ago. They haven't met. They both watched *How to make photographs with sunlight*, but neither needs access to the other's watch history to discover that. Soulprint finds the overlap, asks both people before revealing it, and gives their agents a concrete task: find a beginner cyanotype workshop in London they can both attend.
 
-▶ **Watch the 2-minute demo:** [Soulprint_FINAL.mp4](https://github.com/Banana-CCV/soulprint/releases/download/v1.0-demo/Soulprint_FINAL.mp4)
+**Modal General Track · 1soul Agent Integration · Matchmaker Agent**
 
----
+[Follow the film](#from-two-private-histories-to-a-replanned-meeting) · [Inspect the Modal run](#live-run) · [Run locally](#quickstart)
 
-## How it works
+## From two private histories to a replanned meeting
 
-1. **Private discovery.** Alex's and Maya's devices run a Diffie-Hellman private set intersection over their watch histories. Only blinded group elements cross between them. Each side learns *that* something overlaps, and nothing else.
-2. **The second yes.** The shared item is revealed only after both people consent. A fresh PSI round in reveal mode runs only then, and each device resolves the match against its own history.
-3. **Agents decide what to find out.** A planner turns the revealed interest (and only that) into a search task. Each personal agent holds its owner's private constraints: Alex must finish before 16:00, Maya's budget is £20.
-4. **Modal does the legwork.** The planner fans candidate evaluation out with `evaluate_experience.map()`: twelve London listings, one job each, normalised, scored for relevance and checked for availability in parallel. Structured results come back; each agent privately accepts or rejects; the planner proposes the option both accept.
-5. **Consent survives change.** Booking needs two approvals of the *exact same* plan revision. When the host moves the session, the plan's revision hash changes, the old approvals stop counting, the agents go back to Modal, and the rebooking needs two fresh yeses.
+The submitted film tells the story in five steps. The CLI follows the same people, shared interest and two workshop slots; the film's separate devices, 1soul entry point, booking confirmations and calendar updates are illustrative. Participants, listings, prices, schedules and bookings in the story are sample data.
 
-## Architecture
+### 1. Compare selected items, not entire histories
+
+Alex and Maya select which items can be compared. The first result says **“Common ground found”**, not what the item is. One person pressing “Allow reveal” isn't enough. After both consent, only the shared video is named; Alex's other picks remain private from Maya and vice versa in the product design.
+
+The CLI deduplicates approved IDs and computes `HMAC-SHA-256(session_key, canonical_id)` with a fresh 32-byte key. It compares the two token sets **inside one trusted process**, emits a count only after both comparison approvals, and resolves an intersecting ID to a label only if it is on the allowlist and both reveal approvals are present. The original IDs, key and token sets are not sent to Modal. This is a local HMAC comparison, **not** a secure two-device PSI implementation. The separate-device design is [below](#production-privacy-design).
+
+### 2. Turn the revealed video into a planning task
+
+The history-matching step is done. The new task is **“Find a beginner cyanotype experience in London on Saturday 19 December for two.”** The film visualises public listing discovery; the CLI uses a fictional catalog, not live search. Its deterministic policy filters on the approved hook and ranks by number of tag matches, then candidate ID; the optional Claude adapter selects IDs from that same prefiltered list, and the caller validates the response. Neither selector receives the two private profiles.
+
+Alex's constraint is **finish by 16:00**. Maya's is **£20 per person**. The caller checks budget, full-slot availability and travel separately for each profile. This is why **Sun-print botanicals** at 16:30–18:00 fails for Alex but not Maya, and the **£45 cyanotype masterclass** fails for Maya but not Alex. A veto is a hard constraint, not a soft preference the other person's enthusiasm can outweigh.
+
+### 3. Fan out candidate work on Modal
 
 ```mermaid
-flowchart TB
-    subgraph A["Alex's device"]
-        AH[(Private history)] --> AP[PSI client]
-        AC[/Private constraint:<br/>finish before 16:00/] --> AA[Alex's agent]
-    end
-    subgraph B["Maya's device"]
-        BH[(Private history)] --> BP[PSI client]
-        BC[/Private constraint:<br/>budget £20/] --> BA[Maya's agent]
-    end
-    AP <-- "blinded group elements only" --> BP
-    AP & BP --> G{Mutual reveal gate<br/>both said yes?}
-    G -- "shared interest" --> PL[Planner]
-    PL -- "public listings + interest keywords" --> M[["Modal · soulprint-planner<br/>evaluate_experience.map() × 12"]]
-    M -- "structured results" --> PL
-    PL -- options --> AA & BA
-    AA & BA -- "accept / reject only" --> PL
-    PL -- "plan revision rev_…" --> L{Approval ledger<br/>both approved this revision?}
-    L -- yes --> BK[Booking adapter<br/>book · readback · reschedule · release]
-    BK -- "host moves session" --> PL
+flowchart LR
+    A["Alex's approved picks"] --> H["Local HMAC: count, then approved hook"]
+    B["Maya's approved picks"] --> H
+    H --> S["Caller shortlists catalog options"]
+    S --> P["Caller derives per-candidate signals separately"]
+    P -->|"score_candidate.starmap: 12 initial jobs"| M["Modal: score each side independently"]
+    M -->|"candidate ID · feasible · U_A · U_B"| N["Caller selects a mutually feasible option"]
+    N --> C{"Both accept this slot?"}
+    C -->|Yes| D["Demo acceptance; no external write"]
+    D -->|"Simulated host move: 6 replacement jobs"| S
 ```
 
-The boundary is the design: raw histories and constraints never leave the two devices; Modal only ever sees public listings and the interest both people chose to reveal.
+The film depicts public-listing evaluation with `evaluate_experience.map()` and private accept/reject checks afterward. **This repo runs a different worker boundary:** [`soulprint/app.py`](soulprint/app.py) calls `score_candidate.starmap` with `(candidate_id, alex_signals, maya_signals)`. Each bundle contains three hard-check booleans (budget, availability, reachability), a format rating, and a short-trip flag. The exact budget, free windows and transit estimates stay on the caller, but **the derived signals can still leak information** across repeated candidates. A worker returns the candidate ID, mutual feasibility and two utilities. Twelve and six are **job** counts, not measured container counts or a performance claim.
 
-## What the agent decides · what runs on Modal · what comes back
+A worker gives a vetoed side zero; otherwise it computes `1 + format_rating + int(short_trip)`. The caller discards infeasible options, then maximises the Nash product `U_A × U_B` (zero disagreement baseline, ties by candidate ID). The first winner is **Beginner cyanotype workshop, The Print Room, Peckham, Saturday 14:00–15:30, £16 each**. The utilities are fixture values about this plan, not predictions of interpersonal compatibility.
 
-**What the agent decides.** From the revealed item alone, the planner decides what to go and find out ([`soulprint/agents.py`](soulprint/agents.py)):
+### 4. Treat a booking as an action, not a chat message
 
-```python
-def task_from_interest(self, item: dict) -> dict:
-    """Agent decision #1: what to go and find out, from the revealed shared item only."""
-    keywords = list(item.get("tags", [])) or item["title"].lower().split()
-    return {
-        "goal": f"A shared, in-person experience built around '{item['title']}'",
-        "city": self.city, "date": self.date, "party_size": self.party_size,
-        "keywords": keywords,
-    }
+The film shows each person approving the **same proposal revision**, then a booking receipt and calendar updates. The CLI demonstrates two affirmative decisions and records a sample acceptance only. It does not authenticate the parties or write to a booking provider or calendar.
+
+In a provider-backed flow, the coordinator canonicalises the candidate/slot, venue, time zone, price, currency and attendees, and binds both signed, expiring approvals to that revision digest. A scoped connector writes once using a revision-based idempotency key. It reads the provider record back and verifies the slot and party size before marking the booking confirmed or touching calendars. An approval of the first slot never authorises a different one.
+
+### 5. A host move invalidates the original decision
+
+The Print Room moves the 14:00 slot. The CLI excludes that slot, reads six options from the simulated updated feed, and scores them again on Modal. **11:30–13:00 at the same venue, £16 each** wins the second round and needs two fresh yeses. The film shows a rebooking and new calendar entries; the run below verifies replanning and renewed approval, not those external writes.
+
+## Live run
+
+This is the verbatim CLI trace from a completed Modal run with **fictional demo data** and scripted approvals.
+
+```text
+Soulprint | FICTIONAL DEMO DATA | Alex + Maya | Modal
+[consent] scripted demo responses; use --interactive to decide
+[consent] compare approved items: Alex=yes, Maya=yes
+[overlap] 1 shared approved item; no item IDs disclosed
+[consent] reveal approved hooks: Alex=yes, Maya=yes
+[overlap] released hook: How to make photographs with sunlight
+[agent] deterministic tag matching: anthotype-afternoon, botanical-printing, camera-obscura, cyanotype-fabric, cyanotype-masterclass, darkroom-intro, light-and-paper, lino-evening, photogram-workshop, pinhole-build, print-room-1400, sun-print-botanicals
+[Modal] dispatch 12 score_candidate job(s), one per candidate
+[Modal] anthotype-afternoon: feasible=False, U_A=0, U_B=4, product=0
+[Modal] botanical-printing: feasible=False, U_A=0, U_B=0, product=0
+[Modal] camera-obscura: feasible=False, U_A=5, U_B=0, product=0
+[Modal] cyanotype-fabric: feasible=False, U_A=0, U_B=0, product=0
+[Modal] cyanotype-masterclass: feasible=False, U_A=4, U_B=0, product=0
+[Modal] darkroom-intro: feasible=False, U_A=4, U_B=0, product=0
+[Modal] light-and-paper: feasible=False, U_A=5, U_B=0, product=0
+[Modal] lino-evening: feasible=False, U_A=0, U_B=0, product=0
+[Modal] photogram-workshop: feasible=False, U_A=5, U_B=0, product=0
+[Modal] pinhole-build: feasible=False, U_A=0, U_B=0, product=0
+[Modal] print-room-1400: feasible=True, U_A=7, U_B=6, product=42
+[Modal] sun-print-botanicals: feasible=False, U_A=0, U_B=4, product=0
+[agent] Nash winner: Beginner cyanotype workshop | The Print Room, Peckham, London, Saturday 14:00–15:30 | £16 each
+[consent] plan print-room-1400: Alex=yes, Maya=yes
+[plan] accepted in this demo: print-room-1400 (no reservation created)
+[disruption] simulated host moved print-room-1400; replanning requires fresh approval
+[agent] deterministic tag matching: anthotype-1200, cyanotype-masterclass-1000, darkroom-1030, print-room-1130, print-room-1600, sun-print-1100
+[Modal] dispatch 6 score_candidate job(s), one per candidate
+[Modal] anthotype-1200: feasible=False, U_A=5, U_B=0, product=0
+[Modal] cyanotype-masterclass-1000: feasible=False, U_A=4, U_B=0, product=0
+[Modal] darkroom-1030: feasible=True, U_A=4, U_B=3, product=12
+[Modal] print-room-1130: feasible=True, U_A=7, U_B=6, product=42
+[Modal] print-room-1600: feasible=False, U_A=0, U_B=6, product=0
+[Modal] sun-print-1100: feasible=True, U_A=5, U_B=4, product=20
+[agent] Nash winner: Beginner cyanotype workshop | The Print Room, Peckham, London, Saturday 11:30–13:00 | £16 each
+[consent] plan print-room-1130: Alex=yes, Maya=yes
+[plan] accepted in this demo: print-room-1130 (no reservation created)
 ```
 
-**What runs on Modal.** One container per candidate listing ([`modal_app.py`](modal_app.py)):
+[Modal run dashboard](https://modal.com/apps/banana-ccv/main/ap-xxSmGHFJKEuJheZJqdYdGt) (requires workspace access).
 
-```python
-app = modal.App("soulprint-planner")
-image = modal.Image.debian_slim(python_version="3.12").add_local_python_source("soulprint")
+## Integration surfaces
 
-@app.function(image=image, timeout=60, max_containers=12)
-def evaluate_experience(candidate: dict, interest: dict) -> dict:
-    """Normalise one public listing, score it against the shared interest, check availability."""
-    return _evaluate(candidate, interest)
-```
+### 1soul Agent Integration — proposed handoff
 
-The planner calls the deployed function with a parallel fan-out ([`soulprint/execution.py`](soulprint/execution.py)):
+The film starts with an **existing** 1soul match. Soulprint does not replace 1soul's identity or matching layer. With an approved integration, a 1soul agent would start a Soulprint session from an opted-in introduction using an opaque match reference, two participant handles and consent scope. The adapter should verify the source, audience and expiry of the grant and require each party's opt-in; a match is not consent to compare data.
 
-```python
-self._fn = modal.Function.from_name("soulprint-planner", "evaluate_experience")
-results = list(self._fn.map(candidates, kwargs={"interest": interest}))
-```
+Each participant's client would curate and compare picks without handing its watchlist to 1soul or the planner. The return channel would be limited to session status and, after both authorise sharing, the agreed hook or proposal fields. Keep reveal, plan approval and provider writes as separate scopes. This is a proposed contract, **not** a claim about an available 1soul endpoint or a shipped integration.
 
-**What comes back, and what the agents do with it.** Each result is structured (normalised price, parsed slots, bookability, relevance, the checks performed, the worker that ran it). The agents vote privately and only booleans cross:
+### Matchmaker Agent — from common ground to action
 
-```python
-votes = {a.person: {o.slot_id: a.public_vote(o) for o in options} for a in agents}
-mutual = [o for o in options if all(votes[a.person][o.slot_id] for a in agents)]
-```
+The matchmaker agent adds a low-pressure reason to meet, not a global similarity score. It consumes a mutually released hook plus candidate-fit signals, rejects any option either side vetoes, and proposes an action both could take. A decline ends that proposal. If no feasible options remain, the right result is “no plan” or a request for permission to widen the search, never relaxation of a private constraint. A host move reruns the planning stages, not discovery or reveal.
 
-```
-Beginner cyanotype workshop · Peckham    £16  14:00–15:30  1.00  yes   Alex: accept   Maya: accept
-Sun-print botanicals · Hackney           £18  16:30–18:00  0.95  yes   Alex: reject   Maya: accept
-Cyanotype masterclass · Shoreditch       £45  13:00–15:30  0.82  yes   Alex: accept   Maya: reject
-Cyanotype on fabric · Walthamstow        £19  11:00–13:00  0.91  sold out
-```
+### Modal General Track — candidate execution
 
-One workshop fits both. When the host moves it, the loop runs again against the provider's live slots and lands on 11:30–13:00.
+Independent scoring jobs fit a parallel fan-out, with no shared user state inside the scoring function. The local and cloud paths call the same pure scorer. A heavier version could use isolated, bursty workers to normalise listings, check public provider slots, or batch a small experience-ranker trained on synthetic and separately opted-in pairwise preferences. A learned utility may rank feasible choices; it would not override hard vetoes or approvals. No trained model or benchmark is included.
 
-## Privacy model
+## Production privacy design
 
-| Data | Where it lives | What crosses |
-|---|---|---|
-| Watch histories | Owner's device | Blinded elements `H(x)^a mod p` in a 2048-bit prime-order group. No plaintext, no plain hash. |
-| Overlap count | Both devices | Learned in cardinality mode (the responder shuffles, so *which* item is hidden). |
-| Shared item | Both devices, after two yeses | Reveal-mode round with fresh exponents; each device resolves the id locally. |
-| Private constraints | Each personal agent | Nothing. Only `accept` / `reject` per option. |
-| Modal workers | Modal | Public listings + the mutually revealed interest keywords. |
-| Bookings | Provider | Only after both approve the current plan revision; verified by readback. |
+| Boundary | Intended payload | Residual risk |
+| --- | --- | --- |
+| Participant clients ↔ comparison | Audited PSI messages and a coarse match output | Set size, traffic timing and repeated queries can disclose information |
+| Consent gate → shared space | One jointly authorised, non-sensitive hook | A rare positive can itself identify a person or reveal a preference |
+| Personal agents → scoring workers | Minimal per-candidate outputs; preferably only scoped votes or approved utility signals | Repeated results can bound someone's budget, availability or travel |
+| Approved plan → provider | Exact slot, party size and required contact details | Booking requires identity and data retention at the provider |
 
-The PSI is semi-honest DH-PSI (DDH assumption, hash modelled as a random oracle). Full assumptions and remaining leakage are in [`docs/privacy-model.md`](docs/privacy-model.md).
+**Two-device PSI.** At the protocol level the [companion implementation](https://github.com/Banana-CCV/soulprint) illustrates semi-honest Diffie–Hellman PSI in the RFC 3526 2048-bit group. Each side maps a canonical ID to a group element and blinds it with a fresh secret exponent; the two exponentiations commute, so double-blinded representations agree for common IDs. Its cardinality pass shuffles the returned sequence to break positional correspondence; a fresh reveal pass, gated by both approvals, lets each party map a matched element back to its own input. It still exposes sizes and counts under that protocol's assumptions. That companion also models revision-scoped approvals and booking readback against a fixture provider; this repo does not execute those components.
+
+**Before using real data:** prefer an audited PSI implementation with an explicit malicious-party threat model. Use canonical public identifiers, default-exclude sensitive categories, and omit queries, history timestamps, locations and private URLs. Bind each operation to authenticated, committed selections; cap and pad input sizes, limit repeated comparisons and expose only a threshold result where supported by the protocol. Enforce the separate reveal permission at the protocol boundary, not just in a disabled button. A compromised endpoint can still see its own inputs; revocation cannot unshare something already seen. No central raw-history store is needed.
+
+**Keep planning and cloud access narrow.** Where possible, evaluate FreeBusy windows and travel locally and share only what a candidate needs. Provider or cloud tooling should not see browsing history. Keep payloads out of durable logs; treat Modal container isolation as an execution boundary, not confidential computing. For a richer planner, moving public listing normalisation into Modal and keeping all personal vetoes on device is a lower-disclosure alternative to sending the current candidate-specific signal bundles.
+
+See [the implemented worker contract and threat model](docs/ARCHITECTURE.md).
 
 ## Quickstart
 
-```bash
-pip install -r requirements.txt
-python demo.py                 # full story in the terminal
-python -m pytest -q            # 18 tests
+From the repository root, with Python 3.10+ (3.11+ recommended for Modal):
 
-modal run modal_app.py         # fan out the 12 evaluations on Modal
-modal deploy modal_app.py      # then: python demo.py --backend modal
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m soulprint.demo --local
+python -m pytest -q
 ```
 
-`python demo.py` uses Modal automatically when a token is configured and the app is deployed; otherwise it runs the same `evaluate_experience` function on a local thread pool and says so.
+Add `--interactive` to the demo to supply both participants' decisions in the terminal. For the cloud path:
 
-## Tests
-
-| Test | Proves |
-|---|---|
-| `test_reveal_mode_finds_exact_intersection_for_both_parties` | PSI computes the right intersection on both sides |
-| `test_changing_one_dataset_changes_the_result` | The result is computed, not hard-coded |
-| `test_no_plaintext_or_plain_hash_crosses_the_wire` | No item, SHA-256 of an item or unblinded group element appears in the transcript |
-| `test_reveal_refused_with_one_consent` | One yes is not enough |
-| `test_booking_refused_with_stale_approvals_after_replan` | A changed plan invalidates prior approvals; rebooking needs two fresh ones |
-| `test_fanout_results_are_consumed_and_pick_mutual_option` | Candidate evaluation is dispatched and its results drive the decision |
-| `test_nothing_private_is_sent_to_workers` | Histories and constraints never reach the workers |
-
-## Repository layout
-
-```
-soulprint/
-  psi.py         DH private set intersection (RFC 3526 group, cardinality + reveal modes)
-  consent.py     mutual-reveal gate, plan revisions, approval ledger
-  agents.py      personal agents with private constraints, planner loop
-  evaluate.py    the evaluation job (pure function of public data)
-  execution.py   Modal executor (.map fan-out) and local fallback
-  booking.py     The Print Room provider adapter: book / reschedule / release / readback
-modal_app.py     Modal app `soulprint-planner`
-demo.py          end-to-end story in the terminal
-fixtures/        Alex, Maya, 12 London listings
-tests/           18 pytest tests
-docs/            architecture, privacy model, Modal execution
+```sh
+modal setup
+modal run soulprint/app.py
 ```
 
-## Team
+Leave `ANTHROPIC_API_KEY` unset to reproduce the deterministic shortlist. Set it to opt into Claude shortlisting; `SOULPRINT_CLAUDE_MODEL` overrides the model. A failed request or invalid shortlist falls back to deterministic matching.
 
-**Anas & Resen.** Built in one day at the Imperial pre-Christmas hackathon, 16 December 2026, for the General Track (agents + Modal) and the 1soul Agent Integration track.
+| Path | Responsibility |
+| --- | --- |
+| [`soulprint/overlap.py`](soulprint/overlap.py) | Local blinding and distinct comparison/reveal gates |
+| [`soulprint/agent.py`](soulprint/agent.py), [`soulprint/scoring.py`](soulprint/scoring.py) | Shortlist, candidate-local signals, utilities and Nash selection |
+| [`soulprint/demo.py`](soulprint/demo.py), [`soulprint/app.py`](soulprint/app.py) | Consent and replan loop, local and Modal execution |
+| [`demo_data/`](demo_data/) | Fictional cyanotype catalog including the updated feed |
+| [`tests/`](tests/) | Blinding, consent, vetoes, shortlisting and recovery tests |
 
-MIT licensed.
+[MIT License](LICENSE)

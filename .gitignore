@@ -1,9 +1,8 @@
-__pycache__/
-*.py[cod]
-.pytest_cache/
 .venv/
-venv/
-*.egg-info/
+__pycache__/
+.pytest_cache/
+*.py[cod]
 .env
+.env.*
 .modal.toml
 .DS_Store
